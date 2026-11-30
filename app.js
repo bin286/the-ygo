@@ -519,7 +519,7 @@
     var wrap = el("div", "results");
     list.forEach(function (c, i) {
       var row = el("button", "card-row"); row.style.animationDelay = (i * 30) + "ms";
-      var img = el("img"); img.loading = "lazy"; img.alt = c.name; img.src = IMG + c.id + ".jpg"; img.onerror = function () { this.style.visibility = "hidden"; }; imgFade(img);
+      var img = el("img"); img.loading = "lazy"; img.alt = c.name; img.src = IMG + c.id + ".jpg"; img.onerror = function () { this.classList.add("img-hidden"); }; imgFade(img);
       var meta = el("div", "meta"); meta.appendChild(el("div", "nm", c.name)); meta.appendChild(el("div", "ty", c.humanReadableCardType || c.type || ""));
       var chev = el("span", "chev"); chev.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 18 6-6-6-6"/></svg>';
       row.appendChild(img); row.appendChild(meta); row.appendChild(chev);
@@ -588,7 +588,7 @@
       var row = el("div", "sug-item");
       var imgId = c.card_images && c.card_images[0] ? c.card_images[0].id : c.id;
       var img = el("img"); img.src = IMG + imgId + ".jpg"; img.alt = ""; img.loading = "lazy";
-      img.onerror = function () { this.style.display = "none"; };
+      img.onerror = function () { this.classList.add("img-gone"); };
       var nm = el("span", "sug-name", c.name);
       var ty = el("span", "sug-type", (c.type || "").replace(/ Card$/, ""));
       row.appendChild(img); row.appendChild(nm); row.appendChild(ty);
@@ -740,7 +740,7 @@
       var imgSrc = it.thumb || (it.cardId ? IMG + it.cardId + ".jpg" : "") || it.img || "";
       if (imgSrc) {
         var img = el("img"); img.src = imgSrc; img.alt = ""; img.loading = "lazy";
-        img.onerror = function () { this.style.display = "none"; };
+        img.onerror = function () { this.classList.add("img-gone"); };
         row.appendChild(img);
       }
       var nm = el("span", "sug-name");
@@ -830,8 +830,8 @@
     var top = el("div", "detail-top");
     var mainImg = el("img"); mainImg.id = "detailImg"; mainImg.alt = loc.name || "OCG";
     // Thử lấy ảnh từ bản in đầu tiên qua TCG Republic (sẽ cập nhật sau)
-    mainImg.src = ""; mainImg.style.visibility = "hidden";
-    mainImg.addEventListener("click", function () { if (this.src && this.style.visibility !== "hidden") openLightbox(this.getAttribute("data-full") || this.src, this.alt); });
+    mainImg.src = ""; mainImg.classList.add("img-hidden");
+    mainImg.addEventListener("click", function () { if (this.src && !this.classList.contains("img-hidden")) openLightbox(this.getAttribute("data-full") || this.src, this.alt); });
     var info = el("div", "detail-info");
     info.appendChild(el("h2", null, loc.name || "Thẻ OCG"));
     var sl = el("div", "stat-line");
@@ -878,15 +878,15 @@
               timg.title = "Bấm để xem ảnh foil";
               var foilBig = ri.thumb.replace(".l2_thumbnail.jpg", "").replace("_thumbnail", "");
               timg.addEventListener("click", (function (big, rar) { return function () {
-                if (mainImg) { mainImg.src = big; mainImg.setAttribute("data-full", big); mainImg.alt = rar; mainImg.style.visibility = "visible"; }
+                if (mainImg) { mainImg.src = big; mainImg.setAttribute("data-full", big); mainImg.alt = rar; mainImg.classList.remove("img-hidden"); }
                 openLightbox(big, rar);
               }; })(foilBig, ri.label || ""));
               row.appendChild(timg);
               // Cập nhật ảnh chính với foil đầu tiên
               if (!imgSet) {
                 imgSet = true;
-                mainImg.src = foilBig; mainImg.setAttribute("data-full", foilBig); mainImg.style.visibility = "visible";
-                mainImg.onerror = function () { this.style.visibility = "hidden"; };
+                mainImg.src = foilBig; mainImg.setAttribute("data-full", foilBig); mainImg.classList.remove("img-hidden");
+                mainImg.onerror = function () { this.classList.add("img-hidden"); };
               }
             }
             var left = el("div", "foil-left"); var sc = el("div", "sc"); sc.appendChild(withMono(p.code)); if (ri.label) sc.appendChild(rarChip(ri.label));
@@ -1137,7 +1137,7 @@
     if (extra && extra.codeNote) { var cn = el("div", "note back-btn"); cn.innerHTML = "🔎 " + escapeHtml(extra.codeNote); body.appendChild(cn); }
     var imgId = (c.card_images && c.card_images[0] && c.card_images[0].id) || c.id;
     var top = el("div", "detail-top");
-    var img = el("img"); img.id = "detailImg"; img.src = IMG_FULL + imgId + ".jpg"; img.alt = c.name; img.onerror = function () { this.src = IMG + imgId + ".jpg"; this.onerror = function () { this.style.visibility = "hidden"; }; }; imgFade(img);
+    var img = el("img"); img.id = "detailImg"; img.src = IMG_FULL + imgId + ".jpg"; img.alt = c.name; img.onerror = function () { this.src = IMG + imgId + ".jpg"; this.onerror = function () { this.classList.add("img-hidden"); }; }; imgFade(img);
     img.setAttribute("data-default", IMG_FULL + imgId + ".jpg");
     img.addEventListener("click", function () { openLightbox(this.getAttribute("data-full") || this.src, c.name); });
     var info = el("div", "detail-info"); info.appendChild(el("h2", null, c.name));
@@ -1551,7 +1551,7 @@
   function qtyStepper(init) { var wrap = el("div", "qty-stepper"), st = { q: Math.max(1, init || 1) }; var mi = el("button", "qb", "−"), val = el("span", "qv tnum", String(st.q)), pl = el("button", "qb", "+"); mi.addEventListener("click", function () { if (st.q > 1) { st.q--; val.textContent = st.q; wrap._onchange && wrap._onchange(); } }); pl.addEventListener("click", function () { st.q++; val.textContent = st.q; wrap._onchange && wrap._onchange(); }); wrap.appendChild(mi); wrap.appendChild(val); wrap.appendChild(pl); wrap.get = function () { return st.q; }; return wrap; }
   function openAddSheet(card, set, imgId, thumb) {
     var sheet = buildSheet(); var base = Number(set.set_price) || 0;
-    var head = el("div", "sheet-head"); var img = el("img"); img.src = thumb || (IMG + (imgId || card.id) + ".jpg"); img.alt = card.name; img.onerror = function () { this.src = IMG + (imgId || card.id) + ".jpg"; this.onerror = function () { this.style.visibility = "hidden"; }; };
+    var head = el("div", "sheet-head"); var img = el("img"); img.src = thumb || (IMG + (imgId || card.id) + ".jpg"); img.alt = card.name; img.onerror = function () { this.src = IMG + (imgId || card.id) + ".jpg"; this.onerror = function () { this.classList.add("img-hidden"); }; };
     var hinfo = el("div"); hinfo.appendChild(el("div", "sh-nm", card.name)); var hs = el("div", "sh-sub"); hs.appendChild(withMono(set.set_code)); if (set.set_rarity) hs.appendChild(rarChip(set.set_rarity)); if (base > 0) hs.appendChild(el("span", "ci-code tnum", money(base) + " (NM)")); hinfo.appendChild(hs);
     head.appendChild(img); head.appendChild(hinfo); sheet.appendChild(head);
     var cb = el("div"); cb.appendChild(label("Tình trạng")); var cs = condSeg(Learn.top("cond", "NM")); cb.appendChild(cs); sheet.appendChild(cb);
@@ -1567,7 +1567,7 @@
   }
   function openEditSheet(it) {
     var sheet = buildSheet();
-    var head = el("div", "sheet-head"); var img = el("img"); img.src = it.thumb || (IMG + it.cardId + ".jpg"); img.alt = it.name; img.onerror = function () { if (it.thumb) { this.src = IMG + it.cardId + ".jpg"; this.onerror = function () { this.style.visibility = "hidden"; }; } else { this.style.visibility = "hidden"; } };
+    var head = el("div", "sheet-head"); var img = el("img"); img.src = it.thumb || (IMG + it.cardId + ".jpg"); img.alt = it.name; img.onerror = function () { if (it.thumb) { this.src = IMG + it.cardId + ".jpg"; this.onerror = function () { this.classList.add("img-hidden"); }; } else { this.classList.add("img-hidden"); } };
     var hinfo = el("div"); hinfo.appendChild(el("div", "sh-nm", it.name)); var hs = el("div", "sh-sub"); hs.appendChild(withMono(it.setCode)); if (it.rarity) hs.appendChild(rarChip(it.rarity)); hinfo.appendChild(hs);
     head.appendChild(img); head.appendChild(hinfo); sheet.appendChild(head);
     var cb = el("div"); cb.appendChild(label("Tình trạng")); var cs = condSeg(it.condition); cb.appendChild(cs); sheet.appendChild(cb);
@@ -1614,7 +1614,7 @@
     if (!items.length) { body.appendChild(hintCenter("Không có lá nào khớp bộ lọc.")); return; }
     var wrap = el("div", "results");
     items.forEach(function (it) {
-      var row = el("div", "col-item"); var img = el("img"); img.loading = "lazy"; img.alt = it.name; img.setAttribute("data-key", it.key); img.src = it.thumb || (IMG + it.cardId + ".jpg"); img.onerror = function () { if (it.thumb) { this.src = IMG + it.cardId + ".jpg"; this.onerror = function () { this.style.visibility = "hidden"; }; } else { this.style.visibility = "hidden"; } };
+      var row = el("div", "col-item"); var img = el("img"); img.loading = "lazy"; img.alt = it.name; img.setAttribute("data-key", it.key); img.src = it.thumb || (IMG + it.cardId + ".jpg"); img.onerror = function () { if (it.thumb) { this.src = IMG + it.cardId + ".jpg"; this.onerror = function () { this.classList.add("img-hidden"); }; } else { this.classList.add("img-hidden"); } };
       var main = el("button", "ci-main"); main.title = "Sửa"; main.appendChild(el("div", "ci-nm", it.name));
       var sub = el("div", "ci-sub"); if (it.setCode) sub.appendChild(el("span", "ci-code mono", it.setCode)); if (it.rarity) sub.appendChild(rarChip(it.rarity)); sub.appendChild(condChip(it.condition)); sub.appendChild(langChip(it.lang));
       var unit = (Number(it.price) || 0) * condFactor(it.condition); if (unit > 0) sub.appendChild(el("span", "ci-code tnum", money(unit)));
@@ -1862,7 +1862,7 @@
           // Chỉ cache tối đa 30 ảnh mỗi lần
           var toCache = imgIds.slice(0, 30);
           if (toCache.length && window.caches) {
-            caches.keys().then(function (ks) { var cn = "ygo-pwa-v62"; for (var ki = 0; ki < ks.length; ki++) { if (ks[ki].indexOf("ygo-pwa-") === 0) { cn = ks[ki]; break; } } return caches.open(cn); }).then(function (cache) {
+            caches.keys().then(function (ks) { var cn = "ygo-pwa-v63"; for (var ki = 0; ki < ks.length; ki++) { if (ks[ki].indexOf("ygo-pwa-") === 0) { cn = ks[ki]; break; } } return caches.open(cn); }).then(function (cache) {
               toCache.forEach(function (id) {
                 var url = IMG + id + ".jpg";
                 cache.match(url).then(function (hit) {
