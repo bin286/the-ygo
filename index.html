@@ -339,6 +339,8 @@
   .vi-tag { margin-right: 6px; }
   .art-alt-tag { font-size: 11px; opacity: .7; margin-left: 4px; }
   .sub-tag { font-size: 11px; margin-left: 4px; padding: 1px 5px; border-radius: 4px; font-weight: 600; background: #e8e0f0; color: #5a3d8a; }
+  .scan-title { font-size: 16px; }
+  .scan-desc { margin: 6px 0 0; }
 
   /* ── Image error helpers ── */
   .img-hidden { visibility: hidden; }
@@ -399,7 +401,7 @@
       <button class="btn" id="goBtn">Tìm</button>
       <div class="suggest-box" id="suggestBox"></div>
     </div>
-    <button class="btn ghost sm" id="foilGuideBtn" style="align-self:flex-start">ⓘ Cách phân loại foil / rarity</button>
+    <button class="btn ghost sm back-btn" id="foilGuideBtn">ⓘ Cách phân loại foil / rarity</button>
     <div id="searchBody">
       <p class="hint center">Gõ tên thẻ (tiếng Anh) để tra rarity, bộ phát hành và giá tham khảo.</p>
     </div>
@@ -425,12 +427,12 @@
   </section>
 
   <!-- Quét thẻ: tạm ẩn -->
-  <section class="panel" id="p-scan" role="tabpanel" aria-labelledby="t-scan" hidden style="display:none">
+  <section class="panel" id="p-scan" role="tabpanel" aria-labelledby="t-scan" hidden>
     <div class="scan-stage">
       <svg class="cam-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
       <div>
-        <h3 style="font-size:16px">Chụp hoặc chọn ảnh lá thẻ</h3>
-        <p class="hint" style="margin:6px 0 0">App đọc <b>số nhận dạng 8 chữ số</b> (góc trái dưới) → mã bộ → tên, rồi tự tra. Chụp thẳng, đủ sáng, rõ góc dưới.</p>
+        <h3 class="scan-title">Chụp hoặc chọn ảnh lá thẻ</h3>
+        <p class="hint scan-desc">App đọc <b>số nhận dạng 8 chữ số</b> (góc trái dưới) → mã bộ → tên, rồi tự tra. Chụp thẳng, đủ sáng, rõ góc dưới.</p>
       </div>
       <div class="scan-actions">
         <button class="btn" id="shotBtn">📷 Chụp ảnh</button>
