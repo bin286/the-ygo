@@ -1862,7 +1862,8 @@
           // Chỉ cache tối đa 30 ảnh mỗi lần
           var toCache = imgIds.slice(0, 30);
           if (toCache.length && window.caches) {
-            caches.keys().then(function (ks) { var cn = "ygo-pwa-v64"; for (var ki = 0; ki < ks.length; ki++) { if (ks[ki].indexOf("ygo-pwa-") === 0) { cn = ks[ki]; break; } } return caches.open(cn); }).then(function (cache) {
+            caches.keys().then(function (ks) { var cn = ""; for (var ki = 0; ki < ks.length; ki++) { if (ks[ki].indexOf("ygo-pwa-") === 0) { cn = ks[ki]; break; } } if (!cn) return; return caches.open(cn); }).then(function (cache) {
+              if (!cache) return;
               toCache.forEach(function (id) {
                 var url = IMG + id + ".jpg";
                 cache.match(url).then(function (hit) {
