@@ -108,7 +108,7 @@
     var vals = pts.map(function (p) { return p.p; }); var min = Math.min.apply(null, vals), max = Math.max.apply(null, vals); var rng = Math.max(1e-6, max - min);
     var step = (w - 2 * pad) / Math.max(1, pts.length - 1);
     var d = pts.map(function (p, i) { return (i ? "L" : "M") + (pad + i * step).toFixed(1) + "," + (pad + (h - 2 * pad) * (1 - (p.p - min) / rng)).toFixed(1); }).join(" ");
-    var svg = document.createElementNS(ns, "svg"); svg.setAttribute("viewBox", "0 0 " + w + " " + h); svg.setAttribute("width", "100%"); svg.setAttribute("class", "sparkline"); svg.style.maxWidth = w + "px"; svg.style.height = h + "px";
+    var svg = document.createElementNS(ns, "svg"); svg.setAttribute("viewBox", "0 0 " + w + " " + h); svg.setAttribute("width", "100%"); svg.setAttribute("class", "sparkline");
     var path = document.createElementNS(ns, "path"); path.setAttribute("d", d); path.setAttribute("fill", "none"); path.setAttribute("stroke", "var(--gold)"); path.setAttribute("stroke-width", "2"); path.setAttribute("stroke-linejoin", "round"); svg.appendChild(path);
     var last = pts[pts.length - 1]; var cx = pad + (pts.length - 1) * step, cy = pad + (h - 2 * pad) * (1 - (last.p - min) / rng);
     var dot = document.createElementNS(ns, "circle"); dot.setAttribute("cx", cx.toFixed(1)); dot.setAttribute("cy", cy.toFixed(1)); dot.setAttribute("r", "3"); dot.setAttribute("fill", "var(--gold)"); svg.appendChild(dot);
