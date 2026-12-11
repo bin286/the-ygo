@@ -203,9 +203,56 @@
 
   /* ── Stats grid ── */
   .stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-  .stat-card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px; text-align: center; }
+  .stat-card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px; text-align: center; position: relative; overflow: hidden; }
   .stat-card .k { font-size: 10px; text-transform: uppercase; letter-spacing: .6px; color: var(--muted); font-weight: 700; }
   .stat-card .v { font-family: var(--f-disp); font-size: 22px; font-weight: 700; margin-top: 4px; }
+  .stat-card .stat-icon { position: absolute; top: 8px; right: 8px; width: 18px; height: 18px; color: var(--muted); opacity: .35; }
+  .stat-card.gold { border-color: color-mix(in srgb, var(--gold) 40%, var(--line)); }
+  .stat-card.gold .v { color: var(--gold-ink); }
+
+  /* ── Detailed stats ── */
+  .stats-toggle { display: flex; align-items: center; gap: 6px; background: none; border: none; color: var(--muted); font-size: 12px; font-weight: 600; cursor: pointer; padding: 4px 0; font-family: var(--f-body); transition: color .15s; }
+  .stats-toggle:hover { color: var(--fg); }
+  .stats-toggle .chevron { display: inline-block; transition: transform .2s var(--ease-out); font-size: 10px; }
+  .stats-toggle.open .chevron { transform: rotate(90deg); }
+  .stats-detail { display: none; flex-direction: column; gap: 12px; animation: fadeUp .2s var(--ease-out) both; }
+  .stats-detail.open { display: flex; }
+  .stats-section { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px; }
+  .stats-section-title { font-size: 11px; text-transform: uppercase; letter-spacing: .6px; color: var(--muted); font-weight: 700; margin-bottom: 10px; display: flex; align-items: center; gap: 6px; }
+  .stats-section-title svg { width: 14px; height: 14px; }
+  .stats-bar-row { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+  .stats-bar-row:last-child { margin-bottom: 0; }
+  .stats-bar-label { font-size: 12px; font-weight: 600; min-width: 70px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .stats-bar-track { flex: 1; height: 8px; background: var(--surface-2); border-radius: 4px; overflow: hidden; }
+  .stats-bar-fill { height: 100%; border-radius: 4px; transition: width .4s var(--ease-out); min-width: 2px; }
+  .stats-bar-fill.rar-ultra { background: var(--gold); }
+  .stats-bar-fill.rar-secret { background: #b0458f; }
+  .stats-bar-fill.rar-super { background: var(--violet); }
+  .stats-bar-fill.rar-rare { background: #3f6fb0; }
+  .stats-bar-fill.rar-common { background: var(--muted); }
+  .stats-bar-fill.rar-other { background: var(--amber); }
+  .stats-bar-fill.cond-nm { background: var(--ok); }
+  .stats-bar-fill.cond-lp { background: #8ab648; }
+  .stats-bar-fill.cond-mp { background: var(--amber); }
+  .stats-bar-fill.cond-hp { background: #d47832; }
+  .stats-bar-fill.cond-dmg { background: var(--danger); }
+  .stats-bar-fill.lang { background: var(--violet); }
+  .stats-bar-count { font-size: 11px; color: var(--muted); min-width: 28px; text-align: right; font-variant-numeric: tabular-nums; }
+  .top-cards { display: flex; flex-direction: column; gap: 6px; }
+  .top-card-row { display: flex; align-items: center; gap: 10px; font-size: 13px; }
+  .top-card-rank { font-family: var(--f-disp); font-weight: 700; font-size: 14px; color: var(--muted); min-width: 20px; }
+  .top-card-rank.r1 { color: var(--gold-ink); }
+  .top-card-rank.r2 { color: #8c8c8c; }
+  .top-card-rank.r3 { color: #b0784a; }
+  .top-card-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
+  .top-card-price { font-family: var(--f-mono); font-size: 12px; font-weight: 500; color: var(--gold-ink); white-space: nowrap; }
+
+  /* ── Collection sort ── */
+  .sort-seg { display: flex; gap: 2px; background: var(--surface-2); border: 1px solid var(--line); border-radius: 8px; padding: 2px; }
+  .sort-seg button { background: transparent; border: 0; color: var(--muted); font-size: 11px; font-weight: 600; padding: 5px 8px; border-radius: 6px; white-space: nowrap;
+    transition: background .15s, color .15s; }
+  .sort-seg button[aria-pressed="true"] { background: var(--surface); color: var(--fg); box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+  .col-toolbar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 
   /* ── Collection items ── */
   .col-item { display: grid; grid-template-columns: 42px 1fr auto; gap: 10px; align-items: center; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 10px 12px;
@@ -355,6 +402,9 @@
     .stat-card:last-child { grid-column: 1 / -1; }
     .detail-top img { width: 90px; }
     .detail-info h2 { font-size: 16px; }
+    .sort-seg { width: 100%; }
+    .sort-seg button { flex: 1; }
+    .col-toolbar { flex-direction: column; align-items: stretch; }
   }
   @media (min-width: 600px) {
     .col-item { grid-template-columns: 50px 1fr auto; }
@@ -411,15 +461,24 @@
     <div id="syncBadge" class="sync-badge"><span class="dot"></span><span class="txt">Đang tải…</span></div>
     <div id="authRow" class="auth-row" hidden></div>
     <div class="stats-grid">
-      <div class="stat-card"><div class="k">Đầu thẻ</div><div class="v tnum" id="s-unique">0</div></div>
-      <div class="stat-card"><div class="k">Tổng số lá</div><div class="v tnum" id="s-total">0</div></div>
-      <div class="stat-card"><div class="k">Giá ước tính</div><div class="v tnum" id="s-value">$0</div></div>
+      <div class="stat-card"><div class="k">Đầu thẻ</div><div class="v tnum" id="s-unique">0</div><svg class="stat-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg></div>
+      <div class="stat-card"><div class="k">Tổng số lá</div><div class="v tnum" id="s-total">0</div><svg class="stat-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 3H8a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2z"/></svg></div>
+      <div class="stat-card gold"><div class="k">Giá ước tính</div><div class="v tnum" id="s-value">$0</div><svg class="stat-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></div>
     </div>
-    <div class="col-tools">
-      <label class="field">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
-        <input id="colFilter" type="text" placeholder="Lọc theo tên / mã / rarity" autocomplete="off">
-      </label>
+    <button class="stats-toggle" id="statsToggle"><span class="chevron">▶</span> Thống kê chi tiết</button>
+    <div class="stats-detail" id="statsDetail"></div>
+    <div class="col-toolbar">
+      <div class="col-tools" style="flex:1">
+        <label class="field">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+          <input id="colFilter" type="text" placeholder="Lọc theo tên / mã / rarity" autocomplete="off">
+        </label>
+      </div>
+      <div class="sort-seg" id="sortSeg">
+        <button data-sort="name" aria-pressed="true">A-Z</button>
+        <button data-sort="value" aria-pressed="false">Giá ↓</button>
+        <button data-sort="recent" aria-pressed="false">Mới</button>
+      </div>
       <button class="btn ghost sm" id="exportBtn">Xuất CSV</button>
     </div>
     <div id="collectionBody"></div>

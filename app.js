@@ -200,8 +200,8 @@
       signOut: function () { if (sb) sb.auth.signOut(); },
       add: function (item, addQty) {
         addQty = Math.max(1, addQty || 1); var key = makeKey(item); var cur = items.get(key);
-        var it = cur ? { cardId: cur.cardId, name: cur.name, setCode: cur.setCode, setName: cur.setName, rarity: cur.rarity, price: cur.price, condition: cur.condition, lang: cur.lang, qty: cur.qty + addQty, key: key, thumb: item.thumb || cur.thumb || "" }
-          : { cardId: item.cardId, name: item.name, setCode: item.setCode, setName: item.setName, rarity: item.rarity, price: item.price, condition: item.condition, lang: item.lang, qty: addQty, key: key, thumb: item.thumb || "" };
+        var it = cur ? { cardId: cur.cardId, name: cur.name, setCode: cur.setCode, setName: cur.setName, rarity: cur.rarity, price: cur.price, condition: cur.condition, lang: cur.lang, qty: cur.qty + addQty, key: key, thumb: item.thumb || cur.thumb || "", addedAt: cur.addedAt || Date.now() }
+          : { cardId: item.cardId, name: item.name, setCode: item.setCode, setName: item.setName, rarity: item.rarity, price: item.price, condition: item.condition, lang: item.lang, qty: addQty, key: key, thumb: item.thumb || "", addedAt: Date.now() };
         return writeItem(it);
       },
       setQty: function (key, qty) { var cur = items.get(key); if (!cur) return Promise.resolve(); if (qty <= 0) return deleteKey(key); return writeItem({ cardId: cur.cardId, name: cur.name, setCode: cur.setCode, setName: cur.setName, rarity: cur.rarity, price: cur.price, condition: cur.condition, lang: cur.lang, qty: qty, key: key, thumb: cur.thumb || "" }); },
@@ -1601,13 +1601,158 @@
     }
   }
   function updateSyncBadge() { var b = $("syncBadge"); b.className = "sync-badge"; var txt = b.querySelector(".txt"); if (!Store.loaded) { txt.textContent = "Đang tải…"; return; } if (Store.mode === "cloud") { b.classList.add("on"); txt.textContent = "Đồng bộ theo tài khoản — tự cập nhật giữa các máy"; } else if (cloudConfigured()) { b.classList.add("local"); txt.textContent = "Lưu trên máy này — đăng nhập để đồng bộ"; } else { b.classList.add("local"); txt.textContent = "Lưu trên máy này"; } }
-  function stats() { var total = 0, value = 0; Store.list().forEach(function (it) { total += it.qty; value += it.qty * (Number(it.price) || 0) * condFactor(it.condition); }); return { unique: Store.list().length, total: total, value: value }; }
+  function stats() {
+    var total = 0, value = 0, byRarity = {}, byCond = {}, byLang = {}, topCards = [];
+    Store.list().forEach(function (it) {
+      total += it.qty;
+      var unitVal = (Number(it.price) || 0) * condFactor(it.condition);
+      value += it.qty * unitVal;
+      // By rarity
+      var r = it.rarity || "Unknown";
+      byRarity[r] = (byRarity[r] || 0) + it.qty;
+      // By condition
+      var c = it.condition || "NM";
+      byCond[c] = (byCond[c] || 0) + it.qty;
+      // By language
+      var l = it.lang || "EN";
+      byLang[l] = (byLang[l] || 0) + it.qty;
+      // Top cards by value
+      if (unitVal > 0) topCards.push({ name: it.name, setCode: it.setCode, rarity: it.rarity, value: unitVal, qty: it.qty });
+    });
+    topCards.sort(function (a, b) { return b.value - a.value; });
+    return { unique: Store.list().length, total: total, value: value, byRarity: byRarity, byCond: byCond, byLang: byLang, topCards: topCards.slice(0, 5), avgValue: total > 0 ? value / total : 0 };
+  }
+  // ── Sort state ──
+  var _colSort = "name";
+  (function initSort() {
+    try { var s = localStorage.getItem("ygo_col_sort"); if (s) _colSort = s; } catch (e) {}
+    var seg = $("sortSeg"); if (!seg) return;
+    Array.prototype.forEach.call(seg.querySelectorAll("button"), function (b) {
+      b.setAttribute("aria-pressed", b.getAttribute("data-sort") === _colSort ? "true" : "false");
+      b.addEventListener("click", function () {
+        _colSort = b.getAttribute("data-sort");
+        try { localStorage.setItem("ygo_col_sort", _colSort); } catch (e) {}
+        Array.prototype.forEach.call(seg.querySelectorAll("button"), function (x) { x.setAttribute("aria-pressed", "false"); });
+        b.setAttribute("aria-pressed", "true");
+        renderCollection();
+      });
+    });
+  })();
+
+  // ── Stats toggle ──
+  var _statsOpen = false;
+  (function initStatsToggle() {
+    try { _statsOpen = localStorage.getItem("ygo_stats_open") === "1"; } catch (e) {}
+    var btn = $("statsToggle"); if (!btn) return;
+    if (_statsOpen) { btn.classList.add("open"); var d = $("statsDetail"); if (d) d.classList.add("open"); }
+    btn.addEventListener("click", function () {
+      _statsOpen = !_statsOpen;
+      btn.classList.toggle("open", _statsOpen);
+      var d = $("statsDetail"); if (d) d.classList.toggle("open", _statsOpen);
+      try { localStorage.setItem("ygo_stats_open", _statsOpen ? "1" : "0"); } catch (e) {}
+      if (_statsOpen) renderDetailedStats();
+    });
+  })();
+
+  function renderDetailedStats() {
+    var container = $("statsDetail"); if (!container) return;
+    var st = stats();
+    if (st.total === 0) { container.innerHTML = '<p class="hint center">Thêm thẻ vào bộ sưu tập để xem thống kê.</p>'; return; }
+    container.innerHTML = "";
+
+    // Helper: bar chart section
+    function barSection(title, icon, data, maxVal, colorClass) {
+      var sec = el("div", "stats-section");
+      var t = el("div", "stats-section-title"); t.innerHTML = icon + " " + title; sec.appendChild(t);
+      // Sort by count desc
+      var keys = Object.keys(data).sort(function (a, b) { return data[b] - data[a]; });
+      keys.forEach(function (k) {
+        var row = el("div", "stats-bar-row");
+        var lbl = el("div", "stats-bar-label", k);
+        var track = el("div", "stats-bar-track");
+        var fill = el("div", "stats-bar-fill");
+        var pct = Math.max(1, Math.round(data[k] / maxVal * 100));
+        fill.style.width = pct + "%";
+        fill.className = "stats-bar-fill " + (typeof colorClass === "function" ? colorClass(k) : colorClass);
+        track.appendChild(fill);
+        var cnt = el("div", "stats-bar-count", String(data[k]));
+        row.appendChild(lbl); row.appendChild(track); row.appendChild(cnt);
+        sec.appendChild(row);
+      });
+      return sec;
+    }
+
+    // Rarity color mapping
+    function rarColorClass(r) {
+      var u = (r || "").toUpperCase();
+      if (u.indexOf("SECRET") >= 0) return "rar-secret";
+      if (u.indexOf("ULTRA") >= 0) return "rar-ultra";
+      if (u.indexOf("SUPER") >= 0) return "rar-super";
+      if (u.indexOf("RARE") >= 0 && u.indexOf("ULTRA") < 0 && u.indexOf("SUPER") < 0 && u.indexOf("SECRET") < 0) return "rar-rare";
+      if (u.indexOf("COMMON") >= 0) return "rar-common";
+      return "rar-other";
+    }
+    function condColorClass(c) { return "cond-" + (c || "nm").toLowerCase(); }
+
+    // 1. Rarity breakdown
+    var maxRar = 0; for (var rk in st.byRarity) { if (st.byRarity[rk] > maxRar) maxRar = st.byRarity[rk]; }
+    container.appendChild(barSection("Phân bố Rarity", '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>', st.byRarity, maxRar, rarColorClass));
+
+    // 2. Condition breakdown
+    var maxCond = 0; for (var ck in st.byCond) { if (st.byCond[ck] > maxCond) maxCond = st.byCond[ck]; }
+    container.appendChild(barSection("Tình trạng", '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>', st.byCond, maxCond, condColorClass));
+
+    // 3. Language breakdown
+    var maxLang = 0; for (var lk in st.byLang) { if (st.byLang[lk] > maxLang) maxLang = st.byLang[lk]; }
+    container.appendChild(barSection("Ngôn ngữ", '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>', st.byLang, maxLang, "lang"));
+
+    // 4. Top valuable cards
+    if (st.topCards.length) {
+      var sec = el("div", "stats-section");
+      var t = el("div", "stats-section-title"); t.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5C7 4 9 7 12 7s5-3 7.5-3a2.5 2.5 0 0 1 0 5H18"/><path d="M18 9v10a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V9"/><path d="M12 3v4"/></svg> Thẻ giá trị nhất'; sec.appendChild(t);
+      var list = el("div", "top-cards");
+      st.topCards.forEach(function (tc, i) {
+        var row = el("div", "top-card-row");
+        var rank = el("span", "top-card-rank" + (i < 3 ? " r" + (i + 1) : ""), "#" + (i + 1));
+        var name = el("span", "top-card-name", tc.name + (tc.setCode ? " (" + tc.setCode + ")" : ""));
+        var price = el("span", "top-card-price", money(tc.value) + (tc.qty > 1 ? " ×" + tc.qty : ""));
+        row.appendChild(rank); row.appendChild(name); row.appendChild(price);
+        list.appendChild(row);
+      });
+      sec.appendChild(list);
+      container.appendChild(sec);
+    }
+
+    // 5. Summary stats row
+    var sumSec = el("div", "stats-section");
+    var sumTitle = el("div", "stats-section-title"); sumTitle.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg> Tổng quan'; sumSec.appendChild(sumTitle);
+    var sumGrid = el("div", "stats-grid"); sumGrid.style.marginTop = "4px";
+    var avgCard = el("div", "stat-card"); avgCard.innerHTML = '<div class="k">Giá TB/lá</div><div class="v tnum" style="font-size:16px">' + money(st.avgValue) + '</div>'; sumGrid.appendChild(avgCard);
+    var rarCount = el("div", "stat-card"); rarCount.innerHTML = '<div class="k">Loại rarity</div><div class="v tnum" style="font-size:16px">' + Object.keys(st.byRarity).length + '</div>'; sumGrid.appendChild(rarCount);
+    var langCount = el("div", "stat-card"); langCount.innerHTML = '<div class="k">Ngôn ngữ</div><div class="v tnum" style="font-size:16px">' + Object.keys(st.byLang).length + '</div>'; sumGrid.appendChild(langCount);
+    sumSec.appendChild(sumGrid);
+    container.appendChild(sumSec);
+  }
+
   function renderCollection() {
     updateSyncBadge(); renderAuthRow();
     var st = stats(); $("s-unique").textContent = st.unique; $("s-total").textContent = st.total; $("s-value").textContent = money(st.value);
     $("valueNote").textContent = "Giá ước tính = giá thị trường (bản NM) × hệ số tình trạng (NM 1.00 · LP 0.85 · MP 0.70 · HP 0.55 · DMG 0.40). Chỉ để tham khảo.";
+    if (_statsOpen) renderDetailedStats();
     var filter = ($("colFilter").value || "").trim().toLowerCase(); var body = $("collectionBody"); body.innerHTML = "";
-    var all = Store.list().sort(function (a, b) { return a.name.localeCompare(b.name) || a.setCode.localeCompare(b.setCode); });
+    var all = Store.list().sort(function (a, b) {
+      if (_colSort === "value") {
+        var va = (Number(a.price) || 0) * condFactor(a.condition), vb = (Number(b.price) || 0) * condFactor(b.condition);
+        if (va !== vb) return vb - va;
+        return a.name.localeCompare(b.name);
+      }
+      if (_colSort === "recent") {
+        var ta = a.addedAt || 0, tb = b.addedAt || 0;
+        if (ta !== tb) return tb - ta;
+        return a.name.localeCompare(b.name);
+      }
+      return a.name.localeCompare(b.name) || a.setCode.localeCompare(b.setCode);
+    });
     if (!Store.loaded) { body.appendChild(el("p", "hint center", "Đang tải bộ sưu tập…")); return; }
     if (!all.length) { body.appendChild(hintCenter("Bộ sưu tập trống. Vào tab Tra cứu, mở một thẻ và bấm + ở bản bạn sở hữu.")); return; }
     var items = all.filter(function (it) { return !filter || (it.name + " " + it.setCode + " " + it.rarity + " " + it.condition + " " + it.lang).toLowerCase().indexOf(filter) >= 0; });
