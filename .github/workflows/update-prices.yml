@@ -1,0 +1,64 @@
+# Cập nhật giá thẻ EN (TCGPlayer qua tcgcsv.com) vào prices/*.json mỗi ngày.
+# tcgcsv cập nhật khoảng 20:00 UTC, nên chạy lúc 21:30 UTC (04:30 sáng giờ Việt Nam).
+# Có thể bấm chạy tay ở tab Actions -> "Cập nhật giá EN" -> Run workflow.
+name: Cập nhật giá EN
+
+on:
+  schedule:
+    - cron: "30 21 * * *"
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "scripts/update_prices.py"
+      - ".github/workflows/update-prices.yml"
+
+concurrency:
+  group: update-prices
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+      pages: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      # Pull request: chỉ chạy thử để kiểm tra script, không ghi file.
+      - name: Chạy thử
+        if: github.event_name == 'pull_request'
+        run: python3 scripts/update_prices.py --dry-run
+
+      - name: Tải giá mới
+        if: github.event_name != 'pull_request'
+        run: python3 scripts/update_prices.py
+
+      - name: Commit nếu giá thay đổi
+        id: commit
+        if: github.event_name != 'pull_request'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898499+github-actions[bot]@users.noreply.github.com"
+          git add prices
+          if git diff --cached --quiet; then
+            echo "Giá không đổi."
+            echo "pushed=false" >> "$GITHUB_OUTPUT"
+          else
+            git commit -m "Cập nhật giá EN từ tcgcsv ($(date -u +%Y-%m-%d))"
+            git push
+            echo "pushed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      # Đề phòng GitHub Pages không tự build lại sau commit của bot.
+      - name: Yêu cầu GitHub Pages build lại
+        if: steps.commit.outputs.pushed == 'true'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X POST "repos/${{ github.repository }}/pages/builds" || true
