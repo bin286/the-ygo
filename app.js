@@ -1999,11 +1999,11 @@
 
         // 2) Pre-cache ảnh thẻ trong bộ sưu tập (nền)
         try {
-          var coll = JSON.parse(localStorage.getItem(LS_LOCAL) || "{}");
+          var coll = JSON.parse(localStorage.getItem(LS_LOCAL) || "[]");
           var imgIds = [];
-          for (var key in coll) {
-            var it = coll[key]; if (it && it.cardId) imgIds.push(it.cardId);
-          }
+          (Array.isArray(coll) ? coll : []).forEach(function (it) {
+            if (it && it.cardId) imgIds.push(it.cardId);
+          });
           // Chỉ cache tối đa 30 ảnh mỗi lần
           var toCache = imgIds.slice(0, 30);
           if (toCache.length && window.caches) {
@@ -2021,12 +2021,12 @@
 
         // 3) Cập nhật foil/rarity mới cho các thẻ trong bộ sưu tập
         try {
-          var coll2 = JSON.parse(localStorage.getItem(LS_LOCAL) || "{}");
+          var coll2 = JSON.parse(localStorage.getItem(LS_LOCAL) || "[]");
           var codes = {}; // {abbr: true}
-          for (var k2 in coll2) {
-            var sc2 = coll2[k2] && coll2[k2].setCode;
+          (Array.isArray(coll2) ? coll2 : []).forEach(function (it2) {
+            var sc2 = it2 && it2.setCode;
             if (sc2) { var ab = sc2.split("-")[0].toUpperCase(); codes[ab] = true; }
-          }
+          });
           // Làm mới cache giá/foil cho các bộ trong bộ sưu tập (stale-while-revalidate trong SW xử lý)
           var abbrs = Object.keys(codes);
           abbrs.slice(0, 10).forEach(function (ab) {
