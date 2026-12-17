@@ -1151,7 +1151,7 @@
     if (c.desc) {
       info.appendChild(el("div", "desc", c.desc));
       var viToggle = el("button", "btn ghost sm back-btn");
-      var VI_ICON = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align:-3px;margin-right:5px"><path d="m5 8 6 6M4 14l6-6 2-3M2 5h12M7 2h1m14 20-5-10-5 10m2-4h6"/></svg>';
+      var VI_ICON = '<svg class="vi-icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="m5 8 6 6M4 14l6-6 2-3M2 5h12M7 2h1m14 20-5-10-5 10m2-4h6"/></svg>';
       function setBtn(open) { viToggle.innerHTML = VI_ICON + (open ? "Ẩn bản dịch" : "Dịch tiếng Việt"); }
       setBtn(false);
       var viBox = el("div", "desc vi-box"); viBox.hidden = true;
@@ -1726,10 +1726,10 @@
     // 5. Summary stats row
     var sumSec = el("div", "stats-section");
     var sumTitle = el("div", "stats-section-title"); sumTitle.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg> Tổng quan'; sumSec.appendChild(sumTitle);
-    var sumGrid = el("div", "stats-grid"); sumGrid.style.marginTop = "4px";
-    var avgCard = el("div", "stat-card"); avgCard.innerHTML = '<div class="k">Giá TB/lá</div><div class="v tnum" style="font-size:16px">' + money(st.avgValue) + '</div>'; sumGrid.appendChild(avgCard);
-    var rarCount = el("div", "stat-card"); rarCount.innerHTML = '<div class="k">Loại rarity</div><div class="v tnum" style="font-size:16px">' + Object.keys(st.byRarity).length + '</div>'; sumGrid.appendChild(rarCount);
-    var langCount = el("div", "stat-card"); langCount.innerHTML = '<div class="k">Ngôn ngữ</div><div class="v tnum" style="font-size:16px">' + Object.keys(st.byLang).length + '</div>'; sumGrid.appendChild(langCount);
+    var sumGrid = el("div", "stats-grid stats-grid-sm");
+    var avgCard = el("div", "stat-card"); avgCard.innerHTML = '<div class="k">Giá TB/lá</div><div class="v v-sm tnum">' + money(st.avgValue) + '</div>'; sumGrid.appendChild(avgCard);
+    var rarCount = el("div", "stat-card"); rarCount.innerHTML = '<div class="k">Loại rarity</div><div class="v v-sm tnum">' + Object.keys(st.byRarity).length + '</div>'; sumGrid.appendChild(rarCount);
+    var langCount = el("div", "stat-card"); langCount.innerHTML = '<div class="k">Ngôn ngữ</div><div class="v v-sm tnum">' + Object.keys(st.byLang).length + '</div>'; sumGrid.appendChild(langCount);
     sumSec.appendChild(sumGrid);
     container.appendChild(sumSec);
   }
