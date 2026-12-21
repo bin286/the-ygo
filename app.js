@@ -1785,7 +1785,7 @@
         var code = codes[idx++];
         tcgRepublicSearch(code).then(function (repResult) {
           var repMap = repResult.map || {};
-          if (!Object.keys(repMap).length) { fetchNext(); return; }
+          if (!Object.keys(repMap).length) return;
           function findThumb(rarity) {
             if (!rarity) return null;
             var rup = rarity.toUpperCase(), brup = baseRarity(rarity);
@@ -1806,7 +1806,11 @@
               if (im) im.src = t;
             }
           });
-          fetchNext();
+        }).catch(function () {
+          // Lỗi 1 mã không ảnh hưởng các mã khác
+        }).then(function () {
+          // Delay 200ms giữa các request để không quá tải proxy
+          setTimeout(fetchNext, 200);
         });
       }
       fetchNext();
