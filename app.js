@@ -1816,7 +1816,8 @@
       fetchNext();
     }
   }
-  $("colFilter").addEventListener("input", renderCollection);
+  var _colFilterTimer = 0;
+  $("colFilter").addEventListener("input", function () { clearTimeout(_colFilterTimer); _colFilterTimer = setTimeout(renderCollection, 180); });
   $("exportBtn").addEventListener("click", function () {
     var list = Store.list(); if (!list.length) { toast("Chưa có gì để xuất"); return; }
     var rows = [["Ten the", "Ma bo", "Bo", "Rarity", "Tinh trang", "Ngon ngu", "So luong", "Gia NM (USD)", "He so", "Gia uoc tinh/la", "Thanh tien"]];
