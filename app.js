@@ -88,6 +88,16 @@
   function byRarityRank(a, b) { var ra = RARITY_RANK[a.set_rarity], rb = RARITY_RANK[b.set_rarity]; if (ra == null) ra = 90; if (rb == null) rb = 90; return ra - rb || (a.set_rarity || "").localeCompare(b.set_rarity || ""); }
   function withMono(code) { return el("span", "mono", code || "—"); }
   function hintCenter(m) { return el("p", "hint center", m); }
+  function hintRetry(msg, retryFn) {
+    var wrap = el("div", "hint center");
+    wrap.appendChild(document.createTextNode(msg + " "));
+    var btn = el("button", "btn sm", "🔄 Thử lại");
+    btn.style.marginTop = "10px";
+    btn.addEventListener("click", retryFn);
+    wrap.appendChild(document.createElement("br"));
+    wrap.appendChild(btn);
+    return wrap;
+  }
 
   // ============ HỌC HỎI THEO CÁCH DÙNG (lưu cục bộ) ============
   var Learn = (function () {
@@ -540,7 +550,7 @@
         if (!res) { body.innerHTML = ""; body.appendChild(hintCenter("Không tìm thấy mã “" + code + "”. Kiểm tra lại dấu gạch/chữ, hoặc thử tra theo tên.")); return; }
         if (res.type === "ygopro") { (res.hit.id ? cardById(res.hit.id) : cardByFuzzy(res.hit.name)).then(function (card) { if (card) renderDetail(card, null, { codeView: res.hit.set_code }); else renderMiniDetail(res.hit); }).catch(function () { renderMiniDetail(res.hit); }); }
         else if (res.type === "yugi") { if (res.card) renderDetail(res.card, null, { codeNote: code + " → " + res.card.name, codeView: code }); else { body.innerHTML = ""; body.appendChild(hintCenter("Mã “" + code + "” là thẻ: " + res.name + " (chưa có dữ liệu giá/ảnh TCG).")); } }
-      }).catch(function () { body.innerHTML = ""; body.appendChild(hintCenter("Lỗi kết nối. Thử lại.")); });
+      }).catch(function () { body.innerHTML = ""; body.appendChild(hintRetry("Lỗi kết nối.", function () { doSearch(q); })); });
       return;
     }
     // mode name
@@ -548,7 +558,7 @@
     if (q.length < 2) { toast("Nhập ít nhất 2 ký tự"); return; }
     saveLast("name", q);
     body.innerHTML = '<p class="hint center"><span class="spin"></span> Đang tìm…</p>';
-    searchByName(q).then(renderResults).catch(function () { body.innerHTML = ""; body.appendChild(hintCenter("Lỗi kết nối. Kiểm tra mạng rồi thử lại.")); });
+    searchByName(q).then(renderResults).catch(function () { body.innerHTML = ""; body.appendChild(hintRetry("Lỗi kết nối.", function () { doSearch(q); })); });
   }
   $("goBtn").addEventListener("click", function () { closeSuggest(); doSearch($("q").value); });
   $("q").addEventListener("focus", function () { if (!this.value.trim()) showHistory(); });
@@ -796,7 +806,7 @@
     var body = $("searchBody");
     body.innerHTML = '<p class="hint center"><span class="spin"></span> Đang tải dữ liệu thẻ Nhật (lần đầu ~1MB)…</p>';
     JP.load().then(function () { renderJPCandidates(q, JP.match(q)); })
-      .catch(function () { body.innerHTML = ""; body.appendChild(hintCenter("Không tải được dữ liệu thẻ Nhật. Kiểm tra mạng rồi thử lại.")); });
+      .catch(function () { body.innerHTML = ""; body.appendChild(hintRetry("Không tải được dữ liệu thẻ Nhật.", function () { runJapaneseSearch(q); })); });
   }
   function renderJPCandidates(q, list) {
     var body = $("searchBody"); body.innerHTML = "";
