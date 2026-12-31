@@ -92,7 +92,6 @@
     var wrap = el("div", "hint center");
     wrap.appendChild(document.createTextNode(msg + " "));
     var btn = el("button", "btn sm", "🔄 Thử lại");
-    btn.style.marginTop = "10px";
     btn.addEventListener("click", retryFn);
     wrap.appendChild(document.createElement("br"));
     wrap.appendChild(btn);
