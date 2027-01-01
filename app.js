@@ -1633,6 +1633,8 @@
   }
   // ── Sort state ──
   var _colSort = "name";
+  var _batchMode = false;
+  var _batchSelected = new Set();
   (function initSort() {
     try { var s = localStorage.getItem("ygo_col_sort"); if (s) _colSort = s; } catch (e) {}
     var seg = $("sortSeg"); if (!seg) return;
@@ -1767,27 +1769,60 @@
     var items = all.filter(function (it) { return !filter || (it.name + " " + it.setCode + " " + it.rarity + " " + it.condition + " " + it.lang).toLowerCase().indexOf(filter) >= 0; });
     if (!items.length) { body.appendChild(hintCenter("Không có lá nào khớp bộ lọc.")); return; }
     var wrap = el("div", "results");
+    // Batch bar nếu đang ở chế độ chọn xóa
+    if (_batchMode) {
+      var bar = el("div", "batch-bar");
+      var cnt = el("span", "batch-count", _batchSelected.size + " đã chọn");
+      var delAll = el("button", "btn danger sm", "Xóa đã chọn"); delAll.disabled = !_batchSelected.size;
+      var cancel = el("button", "btn ghost sm", "Hủy");
+      delAll.addEventListener("click", function () {
+        if (!_batchSelected.size) return;
+        var n = _batchSelected.size;
+        if (!confirm("Xóa " + n + " lá bài đã chọn?")) return;
+        _batchSelected.forEach(function (key) { Store.remove(key); });
+        _batchSelected.clear(); _batchMode = false; $("batchDelBtn").textContent = "Chọn xóa";
+      });
+      cancel.addEventListener("click", function () { _batchSelected.clear(); _batchMode = false; $("batchDelBtn").textContent = "Chọn xóa"; renderCollection(); });
+      bar.appendChild(cnt); bar.appendChild(delAll); bar.appendChild(cancel);
+      body.appendChild(bar);
+    }
     items.forEach(function (it) {
-      var row = el("div", "col-item"); var img = el("img"); img.loading = "lazy"; img.alt = it.name; img.setAttribute("data-key", it.key); img.src = it.thumb || (IMG + it.cardId + ".jpg"); img.onerror = function () { if (it.thumb) { this.src = IMG + it.cardId + ".jpg"; this.onerror = function () { this.classList.add("img-hidden"); }; } else { this.classList.add("img-hidden"); } };
-      var main = el("button", "ci-main"); main.title = "Sửa"; main.appendChild(el("div", "ci-nm", it.name));
+      var row = el("div", "col-item" + (_batchMode ? " selectable" : "") + (_batchSelected.has(it.key) ? " selected" : ""));
+      // Checkbox cho batch mode
+      if (_batchMode) {
+        var chk = el("span", "ci-check"); chk.textContent = _batchSelected.has(it.key) ? "✓" : "";
+        row.appendChild(chk);
+      }
+      var img = el("img"); img.loading = "lazy"; img.alt = it.name; img.setAttribute("data-key", it.key); img.src = it.thumb || (IMG + it.cardId + ".jpg"); img.onerror = function () { if (it.thumb) { this.src = IMG + it.cardId + ".jpg"; this.onerror = function () { this.classList.add("img-hidden"); }; } else { this.classList.add("img-hidden"); } };
+      var main = el("button", "ci-main"); main.title = _batchMode ? "Chọn" : "Sửa"; main.appendChild(el("div", "ci-nm", it.name));
       var sub = el("div", "ci-sub"); if (it.setCode) sub.appendChild(el("span", "ci-code mono", it.setCode)); if (it.rarity) sub.appendChild(rarChip(it.rarity)); sub.appendChild(condChip(it.condition)); sub.appendChild(langChip(it.lang));
       var unit = (Number(it.price) || 0) * condFactor(it.condition); if (unit > 0) sub.appendChild(el("span", "ci-code tnum", money(unit)));
-      main.appendChild(sub); main.addEventListener("click", function () { openEditSheet(it); });
+      main.appendChild(sub);
+      if (_batchMode) {
+        row.addEventListener("click", function () {
+          if (_batchSelected.has(it.key)) _batchSelected.delete(it.key); else _batchSelected.add(it.key);
+          renderCollection();
+        });
+      } else {
+        main.addEventListener("click", function () { openEditSheet(it); });
+      }
       var right = el("div", "ci-right");
-      var minus = el("button", "qty-btn", "−"); minus.setAttribute("aria-label", "Giảm"); var qty = el("span", "qty tnum", String(it.qty)); var plus = el("button", "qty-btn", "+"); plus.setAttribute("aria-label", "Tăng");
-      minus.addEventListener("click", function () { Store.setQty(it.key, it.qty - 1); }); plus.addEventListener("click", function () { Store.setQty(it.key, it.qty + 1); });
-      var del = el("button", "del-btn"); del.setAttribute("aria-label", "Xóa"); del.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2m2 0v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/></svg>';
-      del.addEventListener("click", function () {
-        var cf = el("div", "del-confirm");
-        cf.appendChild(el("span", "dc-label", "Xóa?"));
-        var yes = el("button", "dc-yes", "Xóa"); var no = el("button", "dc-no", "Hủy");
-        yes.addEventListener("click", function () { Store.remove(it.key); });
-        no.addEventListener("click", function () { cf.remove(); minus.style.display = ""; qty.style.display = ""; plus.style.display = ""; del.style.display = ""; });
-        cf.appendChild(yes); cf.appendChild(no);
-        minus.style.display = "none"; qty.style.display = "none"; plus.style.display = "none"; del.style.display = "none";
-        right.appendChild(cf);
-      });
-      right.appendChild(minus); right.appendChild(qty); right.appendChild(plus); right.appendChild(del);
+      if (!_batchMode) {
+        var minus = el("button", "qty-btn", "−"); minus.setAttribute("aria-label", "Giảm"); var qty = el("span", "qty tnum", String(it.qty)); var plus = el("button", "qty-btn", "+"); plus.setAttribute("aria-label", "Tăng");
+        minus.addEventListener("click", function () { Store.setQty(it.key, it.qty - 1); }); plus.addEventListener("click", function () { Store.setQty(it.key, it.qty + 1); });
+        var del = el("button", "del-btn"); del.setAttribute("aria-label", "Xóa"); del.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2m2 0v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/></svg>';
+        del.addEventListener("click", function () {
+          var cf = el("div", "del-confirm");
+          cf.appendChild(el("span", "dc-label", "Xóa?"));
+          var yes = el("button", "dc-yes", "Xóa"); var no = el("button", "dc-no", "Hủy");
+          yes.addEventListener("click", function () { Store.remove(it.key); });
+          no.addEventListener("click", function () { cf.remove(); minus.style.display = ""; qty.style.display = ""; plus.style.display = ""; del.style.display = ""; });
+          cf.appendChild(yes); cf.appendChild(no);
+          minus.style.display = "none"; qty.style.display = "none"; plus.style.display = "none"; del.style.display = "none";
+          right.appendChild(cf);
+        });
+        right.appendChild(minus); right.appendChild(qty); right.appendChild(plus); right.appendChild(del);
+      }
       row.appendChild(img); row.appendChild(main); row.appendChild(right); wrap.appendChild(row);
     });
     body.appendChild(wrap);
@@ -1842,6 +1877,11 @@
     var rows = [["Ten the", "Ma bo", "Bo", "Rarity", "Tinh trang", "Ngon ngu", "So luong", "Gia NM (USD)", "He so", "Gia uoc tinh/la", "Thanh tien"]];
     list.forEach(function (it) { var f = condFactor(it.condition), u = (it.price || 0) * f; rows.push([it.name, it.setCode, it.setName, it.rarity, it.condition, it.lang, it.qty, (it.price || 0).toFixed(2), f.toFixed(2), u.toFixed(2), (u * it.qty).toFixed(2)]); });
     showCsv(rows.map(function (r) { return r.map(csvCell).join(","); }).join("\n"));
+  });
+  $("batchDelBtn").addEventListener("click", function () {
+    _batchMode = !_batchMode; _batchSelected.clear();
+    this.textContent = _batchMode ? "Thoát chọn" : "Chọn xóa";
+    renderCollection();
   });
   function csvCell(v) { v = String(v == null ? "" : v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }
   function showCsv(csv) {
