@@ -1776,7 +1776,17 @@
       var right = el("div", "ci-right");
       var minus = el("button", "qty-btn", "−"); minus.setAttribute("aria-label", "Giảm"); var qty = el("span", "qty tnum", String(it.qty)); var plus = el("button", "qty-btn", "+"); plus.setAttribute("aria-label", "Tăng");
       minus.addEventListener("click", function () { Store.setQty(it.key, it.qty - 1); }); plus.addEventListener("click", function () { Store.setQty(it.key, it.qty + 1); });
-      var del = el("button", "del-btn"); del.setAttribute("aria-label", "Xóa"); del.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2m2 0v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/></svg>'; del.addEventListener("click", function () { Store.remove(it.key); });
+      var del = el("button", "del-btn"); del.setAttribute("aria-label", "Xóa"); del.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2m2 0v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/></svg>';
+      del.addEventListener("click", function () {
+        var cf = el("div", "del-confirm");
+        cf.appendChild(el("span", "dc-label", "Xóa?"));
+        var yes = el("button", "dc-yes", "Xóa"); var no = el("button", "dc-no", "Hủy");
+        yes.addEventListener("click", function () { Store.remove(it.key); });
+        no.addEventListener("click", function () { cf.remove(); minus.style.display = ""; qty.style.display = ""; plus.style.display = ""; del.style.display = ""; });
+        cf.appendChild(yes); cf.appendChild(no);
+        minus.style.display = "none"; qty.style.display = "none"; plus.style.display = "none"; del.style.display = "none";
+        right.appendChild(cf);
+      });
       right.appendChild(minus); right.appendChild(qty); right.appendChild(plus); right.appendChild(del);
       row.appendChild(img); row.appendChild(main); row.appendChild(right); wrap.appendChild(row);
     });
