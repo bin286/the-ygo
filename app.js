@@ -1783,7 +1783,14 @@
         _batchSelected.clear(); _batchMode = false; $("batchDelBtn").textContent = "Chọn xóa";
       });
       cancel.addEventListener("click", function () { _batchSelected.clear(); _batchMode = false; $("batchDelBtn").textContent = "Chọn xóa"; renderCollection(); });
-      bar.appendChild(cnt); bar.appendChild(delAll); bar.appendChild(cancel);
+      var allKeys = items.map(function (it) { return it.key; });
+      var allSelected = allKeys.length > 0 && allKeys.every(function (k) { return _batchSelected.has(k); });
+      var selAll = el("button", "btn ghost sm", allSelected ? "Bỏ chọn tất cả" : "Chọn tất cả");
+      selAll.addEventListener("click", function () {
+        if (allSelected) { _batchSelected.clear(); } else { allKeys.forEach(function (k) { _batchSelected.add(k); }); }
+        renderCollection();
+      });
+      bar.appendChild(cnt); bar.appendChild(selAll); bar.appendChild(delAll); bar.appendChild(cancel);
       body.appendChild(bar);
     }
     items.forEach(function (it) {
